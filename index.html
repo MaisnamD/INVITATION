@@ -227,13 +227,13 @@
       border-top: 1px solid rgba(230, 200, 134, 0.25);
     }
 
-    /* Peeking invitation card */
+    /* Peeking invitation card (kept neatly inside the envelope before opening) */
     .envelope-peek {
       position: absolute;
-      left: 24px;
-      right: 24px;
-      top: 26px;
-      height: 210px;
+      left: 34px;
+      right: 34px;
+      top: 44px;
+      height: 175px;
       background: var(--paper);
       border-radius: 12px;
       z-index: 2;
@@ -243,7 +243,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      padding: 20px 18px;
+      padding: 18px 18px;
       transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -1001,7 +1001,10 @@
         </div>
 
         <h1 class="envelope-prompt">Tap the seal to open</h1>
-        <p class="envelope-hint">A little note from your seniors awaits inside</p>
+        <p class="envelope-hint" style="margin-bottom:14px;">A little note from your seniors awaits inside</p>
+        <button id="btn-open-envelope" class="btn-primary" type="button" style="max-width:240px; padding:12px 20px; font-size:0.9rem;">
+          Open Invitation &rarr;
+        </button>
       </div>
     </section>
 
@@ -1181,11 +1184,8 @@
               <div id="confirm-title" class="confirm-title"></div>
               <p id="confirm-text" class="confirm-text"></p>
               <div class="confirm-actions">
-                <button id="btn-open-mail" class="btn-primary" type="button" style="width:auto; padding:11px 18px; font-size:0.86rem;">
-                  Open Email App
-                </button>
-                <button id="btn-copy-rsvp" class="btn-ghost" type="button">
-                  Copy RSVP Text
+                <button id="btn-retry-send" class="btn-primary" type="button" style="display:none; width:auto; padding:11px 18px; font-size:0.86rem;">
+                  Try Again
                 </button>
                 <button id="btn-change-answer" class="btn-ghost" type="button">
                   Change Response
@@ -1326,34 +1326,50 @@
     function switchStage(hideId, showId) {
       const hideEl = document.getElementById(hideId);
       const showEl = document.getElementById(showId);
-      hideEl.classList.add("hidden");
-      hideEl.classList.remove("entering");
-      showEl.classList.remove("hidden");
-      void showEl.offsetWidth;
-      showEl.classList.add("entering");
+      if (hideEl) {
+        hideEl.classList.add("hidden");
+        hideEl.classList.remove("entering");
+        hideEl.style.display = "none";
+      }
+      if (showEl) {
+        showEl.classList.remove("hidden");
+        showEl.style.display = "block";
+        showEl.style.opacity = "1";
+        showEl.style.transform = "translateY(0) scale(1)";
+        void showEl.offsetWidth;
+        showEl.classList.add("entering");
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // Envelope interaction
+    // Envelope interaction (guaranteed transition even if animation/canvas has issues)
     const envelopeTrigger = document.getElementById("envelope-trigger");
     let envelopeOpened = false;
-    function openEnvelope() {
+    function openEnvelope(e) {
+      if (e && e.type === "touchend") e.preventDefault();
       if (envelopeOpened) return;
       envelopeOpened = true;
-      envelopeTrigger.classList.add("opening");
-      launchBurst("sparkle");
+      if (envelopeTrigger) envelopeTrigger.classList.add("opening");
+      try {
+        launchBurst("sparkle");
+      } catch (err) {}
       setTimeout(() => {
         switchStage("stage-envelope", "stage-invite");
-      }, 780);
+      }, 650);
     }
 
-    envelopeTrigger.addEventListener("click", openEnvelope);
-    envelopeTrigger.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openEnvelope();
-      }
-    });
+    const openBtn = document.getElementById("btn-open-envelope");
+    if (openBtn) openBtn.addEventListener("click", openEnvelope);
+    if (envelopeTrigger) {
+      envelopeTrigger.addEventListener("click", openEnvelope);
+      envelopeTrigger.addEventListener("touchend", openEnvelope, { passive: false });
+      envelopeTrigger.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openEnvelope(e);
+        }
+      });
+    }
 
     document.getElementById("go-to-rsvp").addEventListener("click", () => {
       switchStage("stage-invite", "stage-rsvp");
@@ -1363,7 +1379,9 @@
       switchStage("stage-rsvp", "stage-invite");
     });
 
-    // RSVP submission
+    // RSVP submission (Silent background email via FormSubmit — no guest email/phone needed)
+    let lastAttendingChoice = null;
+
     async function submitRSVP(attending) {
       const nameInput = document.getElementById("guest-name");
       const errEl = document.getElementById("name-error");
@@ -1375,32 +1393,19 @@
         return;
       }
       errEl.textContent = "";
+      lastAttendingChoice = attending;
 
-      const statusText = attending ? "Yes, see you there!" : "Can't make it this time";
-      const subject = `Freshers' Day RSVP — ${guestName} (${attending ? "Attending" : "Unable to Attend"})`;
-      const body = [
-        `Hello!`,
-        ``,
-        `Name: ${guestName}`,
-        `Response: ${statusText}`,
-        `Event: Freshers' Day — ${DEPT_NAME}`,
-        `Date & Time: ${config.date} at ${config.time}`,
-        `Venue: ${config.venue}`
-      ].join("
-");
-
-      lastPlainText = `${subject}
-
-${body}`;
-      lastMailtoUrl = `mailto:${encodeURIComponent(config.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const statusText = attending ? "Yes, Attending" : "No, Can't Make It";
+      const subject = `Freshers' Day RSVP — ${guestName} (${statusText})`;
 
       const confirmBox = document.getElementById("confirmation-box");
       const confirmTitle = document.getElementById("confirm-title");
       const confirmText = document.getElementById("confirm-text");
-      const openMailBtn = document.getElementById("btn-open-mail");
+      const retryBtn = document.getElementById("btn-retry-send");
 
       document.getElementById("rsvp-form-area").style.display = "none";
       confirmBox.classList.add("visible");
+      retryBtn.style.display = "none";
 
       if (attending) {
         launchBurst("celebrate");
@@ -1410,61 +1415,61 @@ ${body}`;
         confirmTitle.textContent = `We'll miss you, ${guestName}!`;
       }
 
-      const fsUrl = (config.formspree || "").trim();
-      if (fsUrl) {
-        openMailBtn.style.display = "none";
-        confirmText.textContent = "Sending your response straight to the organizers...";
-        try {
-          const res = await fetch(fsUrl, {
-            method: "POST",
-            headers: {
-              "Accept": "application/json",
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              name: guestName,
-              attendance: statusText,
-              event: `Freshers' Day — ${DEPT_NAME}`,
-              date: config.date,
-              time: config.time,
-              venue: config.venue
-            })
-          });
-          if (res.ok) {
-            confirmText.textContent = attending
-              ? "Your RSVP has been sent! See you on " + config.date + " at " + config.time + "."
-              : "Thanks for letting us know! Your response has been sent to the organizers.";
-            showToast("RSVP sent automatically!");
-            return;
-          }
-        } catch (err) {
-          // Fall back to mailto below
-        }
-      }
+      confirmText.textContent = "Sending your response...";
 
-      // Default mailto fallback
-      openMailBtn.style.display = "inline-flex";
-      confirmText.textContent =
-        "Your email app should open with a quick pre-filled RSVP to " +
-        config.email +
-        " — just tap Send! If it didn't open, use the buttons below.";
-      window.location.href = lastMailtoUrl;
+      const fsUrl = (config.formspree || "").trim();
+      const endpoint = fsUrl || `https://formsubmit.co/ajax/${encodeURIComponent(config.email)}`;
+
+      const payload = fsUrl
+        ? {
+            name: guestName,
+            attendance: statusText,
+            event: `Freshers' Day — ${DEPT_NAME}`,
+            date: config.date,
+            time: config.time,
+            venue: config.venue
+          }
+        : {
+            Name: guestName,
+            Attendance: statusText,
+            Event: `Freshers' Day — ${DEPT_NAME}`,
+            Date: `${config.date} at ${config.time}`,
+            Venue: config.venue,
+            _subject: subject,
+            _template: "table",
+            _captcha: "false"
+          };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          confirmText.textContent = attending
+            ? `You're all set! Your seniors have been notified. See you on ${config.date} at ${config.time}.`
+            : "Thanks for letting us know! Your seniors have been notified.";
+          showToast("Response sent!");
+          return;
+        }
+        throw new Error("Request failed");
+      } catch (err) {
+        confirmText.textContent =
+          "Could not send right now — please check your internet connection and tap Try Again.";
+        retryBtn.style.display = "inline-flex";
+      }
     }
 
     document.getElementById("btn-yes").addEventListener("click", () => submitRSVP(true));
     document.getElementById("btn-no").addEventListener("click", () => submitRSVP(false));
 
-    document.getElementById("btn-open-mail").addEventListener("click", () => {
-      if (lastMailtoUrl) window.location.href = lastMailtoUrl;
-    });
-
-    document.getElementById("btn-copy-rsvp").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(lastPlainText);
-        showToast("RSVP text copied!");
-      } catch (e) {
-        showToast("Could not copy automatically.");
-      }
+    document.getElementById("btn-retry-send").addEventListener("click", () => {
+      if (lastAttendingChoice !== null) submitRSVP(lastAttendingChoice);
     });
 
     document.getElementById("btn-change-answer").addEventListener("click", () => {
