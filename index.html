@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Freshers' Day Invitation — Department of Law & Centre of Human Rights and Duties Education</title>
+  <title>Freshers' Day Invitation — Department of Law</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -995,7 +995,7 @@
             </div>
 
             <div class="envelope-dept-stamp">
-              Department of Law &amp; Centre of Human Rights and Duties Education
+              Department of Law
             </div>
           </div>
         </div>
@@ -1047,7 +1047,7 @@
             </div>
 
             <div class="dept-label">
-              Department of Law and Centre of Human Rights and Duties Education
+              Department of Law
             </div>
 
             <div class="divider" aria-hidden="true">
@@ -1102,7 +1102,7 @@
             </button>
 
             <div class="card-footer">
-              Hosted with warmth by your seniors &bull; Department of Law &amp; CHRDE
+              Hosted with warmth by your seniors &bull; Department of Law
             </div>
           </div>
         </div>
@@ -1133,7 +1133,7 @@
             </div>
 
             <div class="dept-label">
-              Department of Law and Centre of Human Rights and Duties Education
+              Department of Law
             </div>
 
             <h2 class="rsvp-title">Will we catch you there?</h2>
@@ -1152,6 +1152,16 @@
                   autocomplete="name"
                 />
                 <div id="name-error" class="error-msg" role="alert"></div>
+              </div>
+
+              <div class="input-group">
+                <label class="input-label" for="guest-note">Note (optional)</label>
+                <input
+                  id="guest-note"
+                  class="text-input"
+                  type="text"
+                  placeholder="Add a quick note if you'd like"
+                />
               </div>
 
               <div class="choice-grid">
@@ -1259,7 +1269,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const DEPT_NAME = "Department of Law and Centre of Human Rights and Duties Education";
+    const DEPT_NAME = "Department of Law";
     const DEFAULT_CONFIG = {
       date: "Friday, December 11, 2026",
       time: "10:00 AM Sharp",
@@ -1269,7 +1279,7 @@
       formspree: ""
     };
 
-    const STORAGE_KEY = "law_chrde_freshers_invite_v1";
+    const STORAGE_KEY = "law_freshers_invite_v2";
 
     function loadConfig() {
       let cfg = { ...DEFAULT_CONFIG };
@@ -1386,6 +1396,8 @@
       const nameInput = document.getElementById("guest-name");
       const errEl = document.getElementById("name-error");
       const guestName = nameInput.value.trim();
+      const noteInput = document.getElementById("guest-note");
+      const guestNote = noteInput ? noteInput.value.trim() : "";
 
       if (!guestName) {
         errEl.textContent = "Please enter your name so we know who's replying.";
@@ -1425,6 +1437,7 @@
             name: guestName,
             attendance: statusText,
             event: `Freshers' Day — ${DEPT_NAME}`,
+            note: guestNote || "—",
             date: config.date,
             time: config.time,
             venue: config.venue
@@ -1433,6 +1446,7 @@
             Name: guestName,
             Attendance: statusText,
             Event: `Freshers' Day — ${DEPT_NAME}`,
+            Note: guestNote || "—",
             Date: `${config.date} at ${config.time}`,
             Venue: config.venue,
             _subject: subject,
